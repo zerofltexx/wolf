@@ -143,9 +143,12 @@ void start_runner(std::shared_ptr<events::Runner> runner,
           args->client_settings->run_gid);
     }
     if (runtime_socket) {
-      mounted_paths.push_back({std::filesystem::path(args->host->host_base_state_folder) / "runtime" / socket_name,
-                               "/var/run/wolf/wolf-runtime.sock"});
-      full_env.set("WOLF_FAKE_UINPUT_SOCKET", "/var/run/wolf/wolf-runtime.sock");
+      // In /tmp, not /run: Steam's 64-bit client runs in pressure-vessel, which gives it a /run of its
+      // own (and /var/run points there) but shares /tmp, so a socket under /run is not there for it.
+      const auto container_socket = "/tmp/.wolf-runtime.sock";
+      mounted_paths.push_back(
+          {std::filesystem::path(args->host->host_base_state_folder) / "runtime" / socket_name, container_socket});
+      full_env.set("WOLF_FAKE_UINPUT_SOCKET", container_socket);
     } else {
       logs::log(logs::warning,
                 "[FAKE-UINPUT] no runtime socket for session {}: apps in it won't be able to create their own "

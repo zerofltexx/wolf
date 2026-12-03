@@ -46,8 +46,11 @@ POST /api/v1/runtime/unplug-udev-device   {"sysfs_name": "input42"}
 
 The body does not say which session it is from. When Wolf starts the session's container it creates a
 socket for that session alone (`<state folder>/runtime/wolf-runtime-<session id>.sock`, a directory no container sees), mounts it into that
-container at `/var/run/wolf/wolf-runtime.sock` and points `WOLF_FAKE_UINPUT_SOCKET` at it. The session is
+container at `/tmp/.wolf-runtime.sock` and points `WOLF_FAKE_UINPUT_SOCKET` at it. The session is
 the one the socket was made for. The socket is removed when the container ends.
+
+The socket is in `/tmp` rather than under `/run` because of Steam: its 64-bit client runs inside
+pressure-vessel, which gives it a private `/run` (and `/var/run` points there) but shares `/tmp`.
 
 Wolf reads the device from sysfs and hands it to the same code path it uses for its own pads: `mknod`
 the node into the right container and broadcast the udev event through fake-udev. The container is
