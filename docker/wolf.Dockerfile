@@ -76,8 +76,10 @@ RUN --mount=type=cache,target=/cache/ccache \
 # Steam's client is 32-bit and LD_PRELOADs the fake-uinput shim into that process, so x86_64 builds
 # also need an i686 copy. The shim is one dependency-free translation unit, so a direct multilib
 # compile is enough. Directories are named after the loader's $PLATFORM (see sessions/common.cpp).
+# GCC 16 links libatomic by default (-flink-libatomic, wrapped in its own as-needed), so the i686
+# library must be installed even though the shim ends up not depending on it.
 RUN if [ "$(uname -m)" = "x86_64" ]; then \
-      dnf install -y glibc-devel.i686 libstdc++-devel.i686 && dnf clean all && \
+      dnf install -y glibc-devel.i686 libstdc++-devel.i686 libatomic.i686 && dnf clean all && \
       mkdir -p /wolf/fake-uinput/i686 && \
       g++ -m32 -shared -fPIC -O2 -std=c++17 -fno-exceptions -fno-rtti -nostdlib++ -Wl,--as-needed \
         -o /wolf/fake-uinput/i686/libfake-uinput.so /wolf/src/fake-uinput/fake-uinput.cpp; \
